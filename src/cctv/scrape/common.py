@@ -15,6 +15,16 @@ import requests
 
 from cctv import config
 
+# Some government websites (e.g. Air4Thai) send an incomplete SSL certificate chain.
+# Python's own check then refuses to connect, but Windows can complete the chain itself.
+# `truststore` makes Python use the operating system's certificate check instead.
+# Security stays ON; we only change WHO does the check. Optional: skipped if not installed.
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 # The dates covered by the CCTV images.
 START_DATE = "2026-08-25"
 END_DATE = "2026-08-31"

@@ -84,6 +84,12 @@ python -m cctv.scrape.air_quality   # Air4Thai PM2.5 (backup: Open-Meteo Air Qua
 Each script saves the website's exact answer in `data/external/raw/` and a clean table in `data/external/`:
 `weather_hourly.parquet` (date, hour), `camera_places.parquet` (camera_id), `pm25_hourly.parquet` (camera_id, date, hour).
 
+Then join everything onto the traffic table (row count stays 63,700):
+
+```
+python -m cctv.features.join_external   # -> data/processed/traffic_enriched.parquet
+```
+
 ## Known data issues
 
 - Some frames are blank white 400x266 placeholders (~1.4 KB) from failed captures, mostly 07:20-08:50.

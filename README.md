@@ -73,6 +73,17 @@ day / dusk / night factor; `vehicles` is the raw YOLO count.
 | `detect/pilot.py` | sample pilot frames, compare YOLO with hand counts |
 | `detect/build_traffic.py` | final table: counts per camera per 10-minute slot, with night correction |
 
+## Web scraping (3 sources -> data/external/)
+
+```
+python -m cctv.scrape.weather       # Open-Meteo: hourly rain and temperature
+python -m cctv.scrape.places        # OpenStreetMap (Overpass): places within 500 m of each camera
+python -m cctv.scrape.air_quality   # Air4Thai PM2.5 (backup: Open-Meteo Air Quality)
+```
+
+Each script saves the website's exact answer in `data/external/raw/` and a clean table in `data/external/`:
+`weather_hourly.parquet` (date, hour), `camera_places.parquet` (camera_id), `pm25_hourly.parquet` (camera_id, date, hour).
+
 ## Known data issues
 
 - Some frames are blank white 400x266 placeholders (~1.4 KB) from failed captures, mostly 07:20-08:50.

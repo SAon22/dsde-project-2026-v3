@@ -8,7 +8,7 @@ pytest>=8
 ultralytics>=8.3
 # Later stages (install when needed):
 # duckdb
-# requests
+requests>=2.31   # web scraping
 # beautifulsoup4
 # streamlit
 # plotly

@@ -10,6 +10,8 @@ ultralytics>=8.3
 # duckdb
 requests>=2.31   # web scraping
 truststore>=0.9   # lets Python use the Windows certificate check (Air4Thai)
+scikit-learn>=1.4  # k-means clustering in notebooks/analysis.ipynb
+ipykernel          # run notebooks in VS Code
 # beautifulsoup4
 # streamlit
 # plotly

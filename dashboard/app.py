@@ -4,7 +4,7 @@ import streamlit as st
 
 import data
 import theme
-from views import overview
+from views import overview, patterns
 
 st.set_page_config(
     page_title="BKK Traffic",
@@ -60,6 +60,10 @@ def overview_page():
     overview.render(rows)
 
 
+def patterns_page():
+    patterns.render(rows)
+
+
 # Page navigation
 page = st.navigation([
     st.Page(
@@ -67,6 +71,12 @@ page = st.navigation([
         title="Overview",
         icon=":material/dashboard:",
         default=True
+    ),
+    st.Page(
+        patterns_page,
+        title="Traffic Patterns",
+        icon=":material/show_chart:",
+        url_path="patterns"
     ),
 ])
 

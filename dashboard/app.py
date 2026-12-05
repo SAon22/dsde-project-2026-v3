@@ -4,7 +4,7 @@ import streamlit as st
 
 import data
 import theme
-from views import explorer, overview, patterns
+from views import explorer, external, overview, patterns
 
 st.set_page_config(
     page_title="BKK Traffic",
@@ -68,6 +68,10 @@ def explorer_page():
     explorer.render(rows)
 
 
+def external_page():
+    external.render(rows)
+
+
 # Page navigation
 page = st.navigation([
     st.Page(
@@ -87,6 +91,12 @@ page = st.navigation([
         title="Camera Explorer",
         icon=":material/videocam:",
         url_path="explorer"
+    ),
+    st.Page(
+        external_page,
+        title="External Factors",
+        icon=":material/rainy:",
+        url_path="external"
     ),
 ])
 

@@ -1,12 +1,16 @@
-"""Pilot on 200 frames: choose the YOLO model and confidence threshold.
-
-Steps:
-  python -m cctv.detect.pilot sample    # pick 200 frames, create the hand-count sheet
-  (fill in data/interim/pilot/hand_counts.csv, rules in HAND_COUNT_RULES.md)
-  python -m cctv.detect.pilot compare   # compare YOLO with your counts
-
-Draw ROIs for your cameras BEFORE `sample`: the pilot stores each camera's ROI at that
-moment, so your counts and YOLO's are always measured on exactly the same area.
+"""
+Duty: Evaluate YOLO models and confidence thresholds using pilot frames.
+Run:
+    python -m cctv.detect.pilot sample
+    python -m cctv.detect.pilot compare
+Output:
+    data/interim/pilot/frames.csv
+    data/interim/pilot/hand_counts.csv
+    data/interim/pilot/HAND_COUNT_RULES.md
+    data/interim/pilot/compare_summary.csv
+    data/interim/pilot/compare_frames.csv
+    data/interim/pilot/overlays/
+    data/interim/pilot/predictions/
 """
 
 import argparse
@@ -24,11 +28,20 @@ from cctv.detect.roi import get_roi, load_rois
 from cctv.detect.yolo_runner import run_yolo
 
 PILOT_DIR = config.INTERIM_DIR / "pilot"
+
 NUMBER_OF_CAMERAS = 20
-FRAMES_PER_CAMERA = {"day": 6, "dusk": 2, "night": 2}  # 10 per camera = 200 frames
-HAND_COUNT_PER_CAMERA = {"day": 3, "dusk": 1, "night": 1}  # 5 per camera = 100 to count by hand
+FRAMES_PER_CAMERA = {"day": 6, "dusk": 2, "night": 2}
+HAND_COUNT_PER_CAMERA = {"day": 3, "dusk": 1, "night": 1}
+
 CONFIDENCES_TO_TRY = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50]
-BOX_COLOURS = {"car": "lime", "motorcycle": "cyan", "bus": "orange", "truck": "magenta", "person": "white"}
+
+BOX_COLOURS = {
+    "car": "lime", 
+    "motorcycle": "cyan", 
+    "bus": "orange", 
+    "truck": "magenta", 
+    "person": "white"
+}
 
 RULES = """# Hand-count rules
 
@@ -53,15 +66,10 @@ a frame. Put 1 in `unsure` if the image was hard (glare, rain, blur).
 """
 
 
-# ----------------------------------------------------------------- sample
+# Sample
 
-
+# Select cameras across different traffic levels
 def choose_cameras(frames):
-    """20 cameras spread from busiest to quietest (uses the quick pass ranking).
-
-    Without the ranking we pick 20 at random. Mixing busy and quiet roads makes the
-    pilot test YOLO on both crowded and empty scenes.
-    """
     all_cameras = sorted(frames["camera_id"].unique())
     ranking_file = config.INTERIM_DIR / "camera_ranking.csv"
     if not ranking_file.exists():
@@ -73,9 +81,8 @@ def choose_cameras(frames):
     step = (len(ranked) - 1) / (NUMBER_OF_CAMERAS - 1)
     return [ranked[round(i * step)] for i in range(NUMBER_OF_CAMERAS)]
 
-
+# Draw the ROI and detection boxes on an image
 def draw_overlay(image_path, save_path, roi, boxes=None):
-    """Save a 2x-size copy of the image with the ROI in red (and boxes, if given)."""
     image = Image.open(image_path).convert("RGB")
     width, height = image.size
     image = image.resize((width * 2, height * 2))
@@ -88,9 +95,8 @@ def draw_overlay(image_path, save_path, roi, boxes=None):
         draw.text((box["x1"] * 2 + 2, box["y1"] * 2), f"{box['cls_name']} {box['conf']:.2f}", fill=colour)
     image.save(save_path, quality=92)
 
-
+# Sample pilot frames and prepare the hand-count sheet
 def sample(force):
-    """Pick the pilot frames, draw overlays and write an empty hand-count sheet."""
     sheet_path = PILOT_DIR / "hand_counts.csv"
     if sheet_path.exists() and not force:
         raise SystemExit(f"{sheet_path} exists. Use --force to start over (your counts will be lost).")
@@ -136,7 +142,7 @@ def sample(force):
     print(f"{fallback_cameras} of the pilot cameras still use the bottom-60% fallback ROI.")
 
 
-# ----------------------------------------------------------------- compare
+# Compare
 
 
 def read_hand_counts():

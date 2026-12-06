@@ -1,17 +1,18 @@
-"""Click out the counting area (ROI) for each camera.
-
+"""
+Duty: Draw and save the road ROI for each camera.
 Run:
-  python -m cctv.detect.roi_tool                   # cameras without an ROI, busiest first
-  python -m cctv.detect.roi_tool --cameras 395 1188
+    python -m cctv.detect.roi_tool
+    python -m cctv.detect.roi_tool --cameras 395 1188
+Output: configs/roi.json
 
-In the window:
-  left click   add a corner
-  right click  remove the last corner
-  Enter        save this camera (Enter with no corners = skip it)
-  close window stop; everything saved so far stays in configs/roi.json
+Controls:
+    Left click: Add a corner
+    Right click: Remove the last corner
+    Enter: Save or skip if no corners
+    Close window: Stop
 
-What to draw: the road near the camera, where vehicles are big enough to recognise.
-Leave out far-away road, sidewalks and parking bays.
+Draw only the road area where vehicles are clearly visible.
+Exclude sidewalks, parking areas and distant roads.
 """
 
 import argparse

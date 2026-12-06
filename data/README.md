@@ -1,7 +1,5 @@
 # data/
 
-Not tracked by Git. Put the course dataset here so the layout is:
-
 ```
 data/
 ├── raw/                 # never modified by code

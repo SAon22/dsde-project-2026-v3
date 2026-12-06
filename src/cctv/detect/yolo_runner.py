@@ -1,14 +1,8 @@
-"""Run YOLO on frames and save every detected box.
-
-Quick first pass (ranks cameras by traffic, to know which ROIs to draw first):
-  python -m cctv.detect.yolo_runner --model yolo11s.pt
-
-Full run on every usable frame (Step 2, uses the model chosen in the pilot):
-  python -m cctv.detect.yolo_runner --full
-Then build the final table with: python -m cctv.detect.build_traffic
-
-Boxes are saved with a low confidence cut-off (0.05) so the real threshold can be
-chosen later in the pilot without running YOLO again.
+"""
+Duty: run YOLO on frames and save every detected box.
+Run: python -m cctv.detect.yolo_runner --model yolo11s.pt (or python -m cctv.detect.yolo_runner --full)
+and build traffic table python -m cctv.detect.build_traffic
+Output: -
 """
 
 import argparse
@@ -22,15 +16,14 @@ from cctv.detect.frames import load_usable_frames, one_frame_per_hour
 from cctv.detect.roi import load_rois
 
 DETECT_DIR = config.INTERIM_DIR / "detect"
-SAVE_CONFIDENCE = 0.05  # keep almost every box; we filter later
-IMAGE_SIZE = 640  # YOLO upscales our 352x288 frames to this, which helps with small vehicles
-CHUNK_SIZE = 1000  # frames per saved file; if the run stops, finished chunks are kept
-FULL_RUN_MODEL = "yolo11m.pt"  # chosen in the pilot: almost the same error as yolo11s, half the bias
+SAVE_CONFIDENCE = 0.05
+IMAGE_SIZE = 640
+CHUNK_SIZE = 1000
+FULL_RUN_MODEL = "yolo11m.pt"
 BOX_COLUMNS = ["rel_path", "cls_name", "conf", "x1", "y1", "x2", "y2"]
 
 
 def detect_boxes(model, image_paths):
-    """Run YOLO on a list of image paths and return a list of box dicts."""
     boxes = []
     results = model.predict(
         [str(config.IMAGES_DIR / p) for p in image_paths],
@@ -40,7 +33,7 @@ def detect_boxes(model, image_paths):
         verbose=False,
     )
     for rel_path, result in zip(image_paths, results):
-        # xyxy = box corners in pixels of the ORIGINAL image (YOLO scales them back for us)
+        # Box coordinates in the original image
         corners = result.boxes.xyxy.tolist()
         classes = result.boxes.cls.tolist()
         scores = result.boxes.conf.tolist()
@@ -49,22 +42,18 @@ def detect_boxes(model, image_paths):
                 {"rel_path": rel_path, "cls_name": YOLO_CLASS_NAMES[int(cls)], "conf": score,
                  "x1": x1, "y1": y1, "x2": x2, "y2": y2}
             )
+
     return boxes
 
 
 def run_yolo(frames, model_name, run_name, batch_size=32):
-    """Detect boxes on all `frames` and return them as a table. Can resume.
-
-    Results go to data/interim/detect/<run_name>/<model>/. Every CHUNK_SIZE frames we
-    save a part file and add the finished frames to done.txt, so if the run is
-    stopped, running the same command again skips what is already done.
-    """
-    from ultralytics import YOLO  # imported here: only needed when we actually run YOLO
+    from ultralytics import YOLO
 
     out_dir = DETECT_DIR / run_name / model_name.replace(".pt", "")
     out_dir.mkdir(parents=True, exist_ok=True)
     done_file = out_dir / "done.txt"
 
+     # Skip frames from previous runs
     already_done = set()
     if done_file.exists():
         already_done = set(done_file.read_text(encoding="utf-8").splitlines())
@@ -72,7 +61,7 @@ def run_yolo(frames, model_name, run_name, batch_size=32):
     print(f"[{model_name}] {len(already_done)} frames already done, {len(to_do)} to go")
 
     if to_do:
-        model = YOLO(model_name)  # downloads the weights the first time
+        model = YOLO(model_name)
         start_time = time.time()
         part_number = len(list(out_dir.glob("part_*.parquet")))
         for chunk_start in range(0, len(to_do), CHUNK_SIZE):
@@ -95,7 +84,6 @@ def run_yolo(frames, model_name, run_name, batch_size=32):
 
 
 def load_saved_boxes(run_name, model_name):
-    """Read every saved part file of a run back into one table (no YOLO needed)."""
     out_dir = DETECT_DIR / run_name / model_name.replace(".pt", "")
     parts = [pd.read_parquet(p) for p in sorted(out_dir.glob("part_*.parquet"))]
     if not parts:
@@ -104,7 +92,6 @@ def load_saved_boxes(run_name, model_name):
 
 
 def frames_done(run_name, model_name):
-    """The set of frames a run has already finished (from its done.txt)."""
     done_file = DETECT_DIR / run_name / model_name.replace(".pt", "") / "done.txt"
     if not done_file.exists():
         return set()
@@ -112,7 +99,6 @@ def frames_done(run_name, model_name):
 
 
 def rank_cameras(measured):
-    """Average vehicles per frame for each camera, busiest first, with its location."""
     ranking = measured.groupby("camera_id").agg(
         frames=("rel_path", "count"),
         mean_vehicles=("vehicles", "mean"),
